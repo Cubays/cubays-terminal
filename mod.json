@@ -1,0 +1,52 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "version": "1.0.0",
+  "repo": "Cubays/cubays-terminal",
+  "minCubays": "1.0.0",
+  "author": "Cubays",
+  "description": {
+    "en": "Real terminals as tabs, in the Lower Zone and the Right Zone at the same time. Each starts your shell in the project folder (or any program you set); pop a zone's terminals out into their own window and back without restarting them.",
+    "zh": "真正的终端，以标签页形式放在下部区域和右侧区域，两处可以同时显示。每个默认在工程文件夹里启动系统 shell（也可设为任意程序）；可以把某个区域的终端弹出到单独窗口再放回，会话不会重启。"
+  },
+  "cubase": ["16.0.5"],
+  "dll": "terminal.dll",
+  "skin": [],
+  "settings": [
+    {
+      "key": "startCommand",
+      "type": "text",
+      "label": { "en": "Start command", "zh": "启动命令" },
+      "hint": { "en": "Program the terminal starts, with its arguments (a path with spaces goes in quotes). Empty = PowerShell (pwsh when installed, else Windows PowerShell). Any program works, for example cmd /k. Looked up in PATH as Windows has it now and in %USERPROFILE%\\.local\\bin; when it is not found, PowerShell starts and says so. Used from the next start: when the running program exits, press Enter in the terminal.", "zh": "终端启动的程序及其参数（带空格的路径要加引号）。留空 = PowerShell（已安装 pwsh 时用 pwsh，否则用 Windows PowerShell）。可填任意程序，例如 cmd /k。在 Windows 当前的 PATH 和 %USERPROFILE%\\.local\\bin 中查找；找不到时启动 PowerShell 并给出提示。下次启动时生效：正在运行的程序退出后，在终端里按 Enter。" },
+      "maxLength": 260
+    },
+    {
+      "key": "startFolder",
+      "type": "choice",
+      "label": { "en": "Start folder", "zh": "起始文件夹" },
+      "hint": { "en": "Where the terminal starts. Follow the current project = the active project's folder (your user folder when no saved project is open). Custom folder = the folder typed below. Used from the next start: when the running program exits, press Enter in the terminal.", "zh": "终端启动时所在的文件夹。跟随当前工程 = 当前工程的文件夹（没有已保存的工程时用用户文件夹）。自定义文件夹 = 下面填写的文件夹。下次启动时生效：正在运行的程序退出后，在终端里按 Enter。" },
+      "default": "project",
+      "options": [
+        { "value": "project", "label": { "en": "Follow the current project", "zh": "跟随当前工程" } },
+        { "value": "custom", "label": { "en": "Custom folder", "zh": "自定义文件夹" } }
+      ]
+    },
+    {
+      "key": "customFolder",
+      "type": "text",
+      "label": { "en": "Custom folder path", "zh": "自定义文件夹路径" },
+      "hint": { "en": "Full path of the folder, used when Start folder is Custom folder (for example D:\\Work). When it is empty or does not exist, the terminal starts in the project's folder instead and the toolbar says so.", "zh": "文件夹的完整路径，起始文件夹为“自定义文件夹”时使用（例如 D:\\Work）。留空或文件夹不存在时，终端改在工程文件夹中启动，工具栏会提示。" },
+      "maxLength": 260
+    },
+    {
+      "key": "fontSize",
+      "type": "int",
+      "label": { "en": "Font size", "zh": "字号" },
+      "hint": { "en": "Size of the terminal text. Takes effect at once.", "zh": "终端文字的大小。立即生效。" },
+      "units": { "en": "px", "zh": "像素" },
+      "min": 8,
+      "max": 32,
+      "default": 13
+    }
+  ]
+}

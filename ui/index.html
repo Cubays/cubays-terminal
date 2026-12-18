@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cubays Terminal</title>
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  #terms { position: absolute; inset: 0; }
+  .pane { position: absolute; inset: 0; padding: 4px 0 0 6px; box-sizing: border-box; display: none; }
+  .xterm { height: 100%; }
+</style>
+</head>
+<body>
+<div id="terms"></div>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script>
+// Terminal page of the Cubays Terminal mod: xterm.js on the mod's pseudo consoles, one xterm per tab. The native side
+// (terminal.cpp) adds, selects and closes tabs and sends output, theme, font and notices; this page sends typed input,
+// each tab's grid size and clipboard requests. Messages are JSON strings through window.chrome.webview; those about a
+// tab carry its id as "t".
+'use strict';
+const host = window.chrome && window.chrome.webview;
+function post(obj) { if (host) host.postMessage(JSON.stringify(obj)); }
+document.title = 'Cubays Terminal (' + (new URLSearchParams(location.search).get('zone') || '?') + ')';
+
+const box = document.getElementById('terms');
+const tabs = new Map();          // id -> { id, term, fit, el, opened, lastCols, lastRows }
+let active = null;
+let theme = { background: '#1D1E1F', foreground: '#D2D2D2', cursor: '#D2D2D2' };
+let fontSize = 13;
+let windowsPty = null;
+
+function copySelection(rec) {
+  const sel = rec.term.getSelection();
+  if (!sel) return false;
+  post({ type: 'copy', text: sel });
+  rec.term.clearSelection();
+  return true;
+}
+
+function makeTab(id) {
+  const el = document.createElement('div');
+  el.className = 'pane';
+  box.appendChild(el);
+  const term = new Terminal({
+    fontFamily: "'Cascadia Mono', Consolas, 'Microsoft YaHei UI', 'Microsoft YaHei', monospace",
+    fontSize: fontSize,
+    lineHeight: 1.15,
+    scrollback: 5000,
+    cursorBlink: true,
+    allowProposedApi: true,
+    theme: theme
+  });
+  if (windowsPty) term.options.windowsPty = windowsPty;
+  const fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  const rec = { id, term, fit, el, opened: false, lastCols: 0, lastRows: 0 };
+
+  // Ctrl+C copies a selection (else it is ^C for the program); Ctrl+Shift+C copies. Ctrl+V, Ctrl+Shift+V and
+  // Shift+Insert are left to the browser's own paste (one paste event, xterm sends it as typed text).
+  term.attachCustomKeyEventHandler((e) => {
+    if (e.type !== 'keydown') return true;
+    const k = e.key.toLowerCase();
+    if (e.ctrlKey && !e.altKey && k === 'c' && (e.shiftKey || term.hasSelection())) { copySelection(rec); return false; }
+    if (e.ctrlKey && !e.altKey && k === 'v') return false;
+    if (e.shiftKey && !e.ctrlKey && !e.altKey && e.key === 'Insert') return false;
+    return true;
+  });
+  // Right click: copy the selection, or paste when there is none (as in the Windows console).
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (!copySelection(rec)) post({ type: 'pasteRequest', t: id });
+  });
+  term.onData((data) => post({ type: 'input', t: id, data }));
+  term.onBinary((data) => post({ type: 'binary', t: id, data }));
+  tabs.set(id, rec);
+  return rec;
+}
+
+// xterm measures its cells in an element that shows: a tab is opened the first time it is shown.
+function ensureOpen(rec) {
+  if (rec.opened) return;
+  rec.opened = true;
+  rec.term.open(rec.el);
+}
+
+function refit(rec, reason) {
+  if (!rec || !rec.opened) return;
+  try { rec.fit.fit(); } catch (err) { post({ type: 'error', msg: 'fit: ' + err }); }
+  if (rec.term.cols !== rec.lastCols || rec.term.rows !== rec.lastRows || reason === 'shown') {
+    rec.lastCols = rec.term.cols;
+    rec.lastRows = rec.term.rows;
+    const m = { type: 'resize', t: rec.id, cols: rec.term.cols, rows: rec.term.rows };
+    if (reason === 'shown') m.shown = 1;
+    post(m);
+  }
+}
+let fitTimer = 0;
+new ResizeObserver(() => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(() => refit(active, 'resize'), 30);
+}).observe(box);
+
+// The view shows again at w x h device pixels: measured once that size has reached the page (the native side sets the
+// bounds and posts this message on separate channels, so the message may come first), after its next frame. Waits for
+// at most a second, then measures anyway and says so.
+let shownCheck = null, shownTimer = 0;
+function boundsReached(w, h) {
+  const r = window.devicePixelRatio || 1;
+  if (!(w > 0 && h > 0)) return true;
+  return Math.abs(window.innerWidth * r - w) <= r + 1 && Math.abs(window.innerHeight * r - h) <= r + 1;
+}
+function measureWhenShown(w, h) {
+  if (shownCheck) window.removeEventListener('resize', shownCheck);
+  clearTimeout(shownTimer);
+  const done = (late) => {
+    if (shownCheck) window.removeEventListener('resize', shownCheck);
+    shownCheck = null;
+    clearTimeout(shownTimer);
+    if (late) post({ type: 'error', msg: 'shown: the view is ' + w + 'x' + h + ' px, the page still ' +
+                     Math.round(window.innerWidth * (window.devicePixelRatio || 1)) + 'x' +
+                     Math.round(window.innerHeight * (window.devicePixelRatio || 1)) + ' after 1 s; measured anyway' });
+    requestAnimationFrame(() => refit(active, 'shown'));      // the tab shown now (a select may have come meanwhile)
+  };
+  if (boundsReached(w, h)) { done(false); return; }
+  shownCheck = () => { if (boundsReached(w, h)) done(false); };
+  window.addEventListener('resize', shownCheck);
+  shownTimer = setTimeout(() => done(true), 1000);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+if (host) {
+  host.addEventListener('message', (ev) => {
+    let m;
+    try { m = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch (err) { return; }
+    if (!m || !m.type) return;
+    const rec = tabs.get(m.t);
+    switch (m.type) {
+      case 'add':
+        if (!rec) makeTab(m.t);
+        break;
+      case 'select':
+        if (!rec) break;
+        for (const r of tabs.values()) r.el.style.display = r === rec ? 'block' : 'none';
+        active = rec;
+        ensureOpen(rec);
+        // With the size of the shown view: measure it and answer with the grid (shown:1). Hidden (0 x 0): the grid
+        // comes with "shown".
+        if (m.w > 0 && m.h > 0) measureWhenShown(m.w, m.h);
+        break;
+      case 'close':
+        if (!rec) break;
+        tabs.delete(m.t);
+        if (active === rec) active = null;
+        rec.term.dispose();
+        rec.el.remove();
+        break;
+      case 'output':
+        if (rec) rec.term.write(b64ToBytes(m.b64));
+        break;
+      case 'theme':
+        document.body.style.background = m.bg;
+        theme = { background: m.bg, foreground: m.fg, cursor: m.fg, cursorAccent: m.bg, selectionBackground: m.selection };
+        for (const r of tabs.values()) r.term.options.theme = theme;
+        break;
+      case 'font':
+        fontSize = m.size;
+        for (const r of tabs.values()) r.term.options.fontSize = m.size;
+        refit(active, 'font');
+        break;
+      case 'pty':
+        windowsPty = { backend: 'conpty', buildNumber: m.build };
+        for (const r of tabs.values()) r.term.options.windowsPty = windowsPty;
+        break;
+      case 'notice':
+        if (rec) rec.term.write('\r\n\x1b[2m' + m.text + '\x1b[0m\r\n');
+        break;
+      case 'paste':
+        if (rec && typeof m.text === 'string' && m.text) rec.term.paste(m.text);
+        break;
+      case 'focus':
+        if (rec && rec === active) rec.term.focus();
+        break;
+      case 'fit':
+        refit(active, 'fit');
+        break;
+      case 'shown':
+        // A page loaded while hidden has measured nothing real; the grid is sent even when unchanged (the native side
+        // waits for it).
+        measureWhenShown(m.w, m.h);
+        break;
+    }
+  });
+}
+
+setTimeout(() => post({ type: 'ready' }), 0);
+</script>
+</body>
+</html>

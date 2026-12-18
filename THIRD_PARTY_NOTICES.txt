@@ -1,0 +1,19 @@
+Terminal - third-party notices
+
+This repository contains the third-party files listed in third_party/README.md (names, versions, sources and
+licenses), each with its license text unchanged:
+
+  third_party/addon-fit/LICENSE
+  third_party/webview2/LICENSE.txt
+  third_party/webview2/NOTICE.txt
+  third_party/xterm/LICENSE
+
+xterm.js 6.0.0 and its fit addon 0.11.0 (MIT, the xterm.js authors): third_party/xterm/, third_party/addon-fit/,
+shipped next to the dll in ui\ with their licenses in licenses\ (xterm-LICENSE.txt, addon-fit-LICENSE.txt).
+
+Microsoft Edge WebView2 SDK 1.0.4370.26 (BSD-3-Clause): not stored in this repository. The configure step
+downloads the NuGet package from nuget.org and checks its SHA-256; its static loader is linked into
+terminal.dll. Its license and notice texts are third_party/webview2/LICENSE.txt and NOTICE.txt and are
+shipped next to the dll in licenses\ (WebView2-LICENSE.txt, WebView2-NOTICE.txt).
+
+The mod's own code is under the license in LICENSE.

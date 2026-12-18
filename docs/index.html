@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal - real terminals as tabs inside Cubase</title>
+<meta name="description" content="Terminal adds real terminals to Cubase as tabs, in the Lower Zone and the Right Zone at once. Each one starts your shell in the project's folder, keeps its own session, and can pop out into its own window.">
+<meta property="og:title" content="Terminal - real terminals as tabs inside Cubase">
+<meta property="og:description" content="Real terminals in the Lower Zone and the Right Zone of Cubase: one shell per tab, started in your project's folder, poppable into a window of their own.">
+<meta property="og:image" content="https://cubays.github.io/cubays-terminal/media/hero-poster.webp">
+<meta property="og:url" content="https://cubays.github.io/cubays-terminal/">
+<style>
+:root{
+  --bg:#111316; --panel:#181b1f; --panel2:#1f2328; --line:#2c3238; --text:#e8eaed; --muted:#9aa3ad;
+  --accent:#f0a63a; --accent-ink:#1a1306; --good:#7cc7a0;
+  --maxw:1080px; --r:10px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue","Noto Sans","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--font)}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(17,19,22,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;height:52px}
+.brand{font-weight:700;letter-spacing:.01em;color:var(--text);text-decoration:none}
+.ver{font:12px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.spacer{flex:1}
+.toplink{font-size:14px;color:var(--muted);text-decoration:none}
+.toplink:hover{color:var(--text)}
+
+/* hero */
+.hero{padding:44px 0 36px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:36px;align-items:center}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em}
+h1,h2{text-wrap:balance}
+.lead{font-size:18px;color:#cfd4da;margin:0 0 22px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:650;text-decoration:none;padding:11px 18px;border-radius:8px;border:0}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.chip{font:12.5px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;white-space:nowrap}
+.chip.key{color:var(--text);background:var(--panel2)}
+
+/* demo player */
+.demo{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.frame{position:relative;background:#0c0d0f;aspect-ratio:900/500}
+.frame video{display:block;width:100%;height:100%;object-fit:contain}
+.bigplay{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;border:0;background:rgba(240,166,58,.94);color:var(--accent-ink);cursor:pointer;display:none;place-items:center}
+.demo.paused .bigplay{display:grid}
+.bigplay svg{width:26px;height:26px;margin-left:3px}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}
+.pp{width:32px;height:32px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;display:grid;place-items:center;flex:none}
+.pp svg{width:14px;height:14px}
+.pp .i-pause{display:none}
+.demo:not(.paused) .pp .i-play{display:none}
+.demo:not(.paused) .pp .i-pause{display:block}
+.scrub{flex:1;min-width:0;accent-color:var(--accent);height:24px;margin:0}
+.time{font:12px var(--mono);color:var(--muted);min-width:70px;text-align:right}
+.cues{list-style:none;margin:0;padding:6px 10px 12px;display:grid;gap:2px}
+.cues button{width:100%;display:flex;gap:10px;align-items:baseline;text-align:left;background:transparent;border:0;border-left:3px solid transparent;color:var(--muted);padding:5px 8px;font:14px/1.4 var(--font);cursor:pointer;border-radius:0 6px 6px 0}
+.cues button b{font:600 12px var(--mono);color:var(--muted);min-width:1.4em}
+.cues button:hover{color:var(--text)}
+.cues button.on{color:var(--text);background:var(--panel2);border-left-color:var(--accent)}
+.cues button.on b{color:var(--accent)}
+.cap{font-size:13.5px;color:var(--muted);margin:8px 2px 0}
+
+/* sections */
+section{padding:58px 0;border-top:1px solid var(--line)}
+.kicker{font:600 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+h2{font-size:clamp(24px,3.2vw,32px);line-height:1.18;margin:0 0 12px;letter-spacing:-.005em}
+h3{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px}
+.sub{color:var(--muted);max-width:60ch}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:36px;align-items:start}
+.split.flip{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.split.flip .text{order:2}
+.text p{max-width:56ch}
+
+/* steps */
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;counter-increment:s}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);display:grid;place-items:center;font:600 14px var(--mono)}
+.steps.row{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:26px}
+.steps strong{display:block}
+.steps span{color:var(--muted);font-size:15px}
+kbd,.path{font:13px var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.shot{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.shot img{display:block;width:100%;height:auto;border-radius:6px}
+.shot.small{justify-self:start}
+.shot.small img{max-width:440px}
+
+/* gesture tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.tabs button{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px 14px;font:600 14px var(--font);cursor:pointer;text-align:left}
+.tabs button[aria-selected="true"]{background:var(--panel2);color:var(--text);border-color:var(--accent)}
+.gesture-text{min-height:9.4em;margin-bottom:12px}
+.gesture-text p{max-width:62ch}
+
+/* also handy */
+.handy{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.card h3{margin-top:0}
+.card p{color:#cfd4da}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 18px}
+.tbl th,.tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tbl td:first-child{white-space:nowrap}
+.tbl .def{font-family:var(--mono);color:var(--muted);white-space:nowrap}
+.tbl.keys td:first-child{white-space:normal}
+ul.nots{margin:0 0 6px;padding-left:20px;color:#cfd4da}
+ul.nots li{margin:5px 0}
+
+/* get it */
+.get{text-align:center;padding:64px 0}
+.get .cta{justify-content:center;margin-top:18px}
+.req{color:var(--muted);font-size:14.5px;margin-top:16px}
+
+details{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:2px 16px;margin-top:8px}
+summary{cursor:pointer;padding:12px 0;color:var(--muted);font-weight:600}
+details p{color:var(--muted);font-size:14.5px}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+footer p{max-width:80ch}
+
+@media (max-width:820px){
+  .hero .wrap,.split,.split.flip,.handy,.steps.row{grid-template-columns:minmax(0,1fr)}
+  .hero .wrap{gap:24px}
+  .split .media,.split.flip .media{order:-1}
+  .split.flip .text{order:0}
+  .shot.small{justify-self:stretch}
+  section{padding:44px 0}
+  .top .wrap{gap:10px}
+  .toplink.hide-s{display:none}
+  .tbl td:first-child{white-space:normal}
+  .chip,kbd,.path{white-space:normal}
+  .tbl{font-size:14px}
+  .tbl th,.tbl td{padding:8px 6px}
+  .gesture-text{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">Terminal</a><span class="ver">1.0.0</span>
+    <span class="spacer"></span>
+    <a class="toplink hide-s" href="https://github.com/Cubays/cubays-terminal#readme">README</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- 1. hero -->
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <h1>A real terminal, inside Cubase.</h1>
+      <p class="lead">
+        Terminal adds real terminals to Cubase as tabs, in the Lower Zone and the Right Zone at the same time. Each one starts your shell in the project's folder, keeps its own session, and can pop out into a window of its own.
+      </p>
+      <div class="cta">
+        <a class="btn" href="#switch-on">How to switch it on</a>
+        <a class="btn ghost" href="#get">Get Terminal</a>
+      </div>
+      <div class="chips" aria-hidden="false">
+        <span class="chip">Cubase 16.0.5</span><span class="chip">Cubays mod</span><span class="chip">Lower Zone + Right Zone</span>
+      </div>
+    </div>
+    <figure class="demo paused" data-clip="hero" id="hero-demo">
+      <div class="frame">
+        <video muted loop playsinline preload="metadata" poster="media/hero-poster.webp" aria-label="Recording of the Cubase Lower Zone: a PowerShell prompt in the project folder, a command is typed and runs, its output appears in place."><source src="media/hero.mp4" type="video/mp4"></video>
+        <button class="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
+      </div>
+    </figure>
+  </div>
+</div>
+
+<!-- 2. switch it on -->
+<section id="switch-on">
+  <div class="wrap">
+    <p class="kicker">1 · Switch it on</p>
+    <h2>Install, enable, open the tab</h2>
+    <p class="sub">Needs Cubase 16.0.5, a licensed copy, and Cubays.</p>
+    <ol class="steps row">
+      <li><div>
+        <strong>Install and enable it</strong>
+        <span>Open <span class="path">Settings &gt; Mods</span>, install the Terminal zip and enable it.</span>
+      </div></li>
+      <li><div>
+        <strong>Open the Cubays tab</strong>
+        <span>In a project, click the <span class="path">Cubays</span> tab of the Lower Zone or the Right Zone (or both), then <span class="path">Terminal</span>.</span>
+      </div></li>
+      <li><div>
+        <strong>Start typing</strong>
+        <span>A shell opens in the project's folder (your user folder when the project is not saved yet). Click in it and type.</span>
+      </div></li>
+    </ol>
+    <figure class="shot">
+      <img src="media/zones.webp" width="1200" height="619" loading="lazy" alt="A Cubase project window with a terminal in the Lower Zone, in its Cubays tab under Terminal, and another terminal in the Right Zone, in its Cubays tab.">
+      <figcaption class="cap">Both zones at once, each with its own terminals. The Lower Zone has the Terminal sub-tab next to Inserts.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3. gestures -->
+<section id="gestures">
+  <div class="wrap">
+    <p class="kicker">2–4 · The main gestures</p>
+    <h2>Tabs, a safe ×, a window of its own</h2>
+    <div class="tabs" role="tablist" aria-label="Gestures">
+      <button type="button" role="tab" id="tab-tabs" aria-selected="true" data-clip="tabs">2 · Open tabs</button>
+      <button type="button" role="tab" id="tab-close" aria-selected="false" data-clip="close">3 · Close safely</button>
+      <button type="button" role="tab" id="tab-pop" aria-selected="false" data-clip="pop">4 · Pop out</button>
+    </div>
+    <div class="split" role="tabpanel" aria-live="polite">
+      <div class="text">
+        <div class="gesture-text" data-for="tabs">
+          <h3>Open tabs</h3>
+          <p>Click <span class="path">+</span> for another terminal. Each tab keeps its own session, output and scrollback, so you can switch freely and lose nothing. Two tabs of the same program are numbered: PowerShell 1, PowerShell 2.</p>
+          <div class="chips"><span class="chip key">+</span><span class="chip key">click a tab</span><span class="chip">pointing at a tab shows its program and folder</span></div>
+        </div>
+        <div class="gesture-text" data-for="close" hidden>
+          <h3>Close safely</h3>
+          <p>A plain shell closes at once. When a program is running in the tab, the first click on <span class="path">×</span> turns it orange and only the second click closes the tab and ends the program. The last tab can be closed too; <span class="path">+</span> opens a terminal again.</p>
+          <div class="chips"><span class="chip key">×</span><span class="chip key">× again</span><span class="chip">only asks while a program runs</span></div>
+        </div>
+        <div class="gesture-text" data-for="pop" hidden>
+          <h3>Pop out</h3>
+          <p>The <span class="path">&#8599;</span> at the far right moves that zone's terminals, tab strip and all, into a floating window (Terminal - Lower Zone or Terminal - Right Zone). <span class="path">&#8601;</span>, or closing the window, puts them back. The same sessions move; nothing restarts.</p>
+          <div class="chips"><span class="chip key">&#8599; pop out</span><span class="chip key">&#8601; dock back</span><span class="chip">same sessions</span></div>
+        </div>
+
+    <div id="gesture-cues"></div>
+    <p class="cap" style="margin-top:18px">Recorded in Cubase 16.0.5 with Terminal 1.0.0. Click a step to jump to it.</p>
+      </div>
+      <div class="media">
+        <figure class="demo paused" data-clip="tabs" id="gesture-demo">
+          <div class="frame">
+            <video muted loop playsinline preload="none" poster="media/tabs-poster.webp" aria-label="Recording of the Cubase Lower Zone."><source src="media/tabs.mp4" type="video/mp4"></video>
+            <button class="bigplay" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. keys -->
+<section id="keys">
+  <div class="wrap">
+    <p class="kicker">5 · Keys and copy/paste</p>
+    <h2>Typing stays in the terminal</h2>
+    <p class="sub">While the terminal has focus, your keys go to the program in it, and Cubase's key commands stay quiet. Click anywhere outside the terminal and they work again.</p>
+    <table class="tbl keys">
+      <thead><tr><th>Key / gesture</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> with a selection, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></td><td>Copy. Without a selection, Ctrl+C goes to the program, as usual.</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, <kbd>Shift</kbd>+<kbd>Insert</kbd></td><td>Paste.</td></tr>
+        <tr><td>Right click</td><td>Copies the selection, or pastes when nothing is selected.</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Stays in the terminal (completion); it does not move focus away.</td></tr>
+        <tr><td><kbd>Enter</kbd> after the program exited</td><td>Starts it again in that tab. There is no restart button.</td></tr>
+      </tbody>
+    </table>
+    <p class="sub">Browser keys such as F5, Ctrl+R, Ctrl+F, F12 and zoom do nothing here.</p>
+  </div>
+</section>
+
+<!-- 5. also handy -->
+<section id="handy">
+  <div class="wrap">
+    <p class="kicker">6–7 · Also handy</p>
+    <h2>It follows the project, and runs what you like</h2>
+    <div class="handy">
+      <div class="card">
+        <h3>6 · Tabs follow the project</h3>
+        <p>Every project window has its own tabs in each zone. Close the project, open it again, even after a restart of Cubase: the tabs are back, in the same order, each starting a new session in its saved folder. Old output is not restored. The tabs are kept on this computer only, never in the project folder.</p>
+        <div class="chips"><span class="chip key">per project</span><span class="chip key">per zone</span><span class="chip">needs Cubays 0.9.0</span></div>
+      </div>
+      <div class="card">
+        <h3>7 · Start your own program</h3>
+        <p>New terminals start PowerShell, <span class="path">pwsh</span> when it is installed. Type any other program in the <span class="path">Start command</span> setting, for example <span class="path">cmd /k</span>, and every new terminal starts that. The start folder can be fixed, too.</p>
+        <div class="chips"><span class="chip key">Settings &gt; Mods &gt; Terminal</span><span class="chip">Start command</span><span class="chip">Start folder</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. settings and limits -->
+<section id="settings">
+  <div class="wrap">
+    <div class="split flip" style="margin-bottom:30px">
+      <div class="text">
+        <p class="kicker">Settings and limits</p>
+        <h2>What you can change, and what to know</h2>
+        <p class="sub">Find them in <span class="path">Settings &gt; Mods &gt; Terminal</span>. The font size applies at once; the other three apply to the next terminal you open with <span class="path">+</span>.</p>
+      </div>
+      <figure class="media shot small">
+        <img src="media/settings.webp" width="760" height="546" loading="lazy" alt="The Terminal entry in Settings > Mods: Start command (empty), Start folder (Follow the current project), Custom folder path (empty) and Font size.">
+        <figcaption class="cap">The Terminal entry in Settings &gt; Mods.</figcaption>
+      </figure>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>Start command</td><td class="def">empty</td><td>The program new terminals start, with its arguments. Empty means PowerShell (pwsh when it is installed, else Windows PowerShell). When it is not found, PowerShell starts and says so.</td></tr>
+        <tr><td>Start folder</td><td class="def">follow project</td><td>Where new terminals start: the active project's folder (your user folder when no saved project is open), or the Custom folder.</td></tr>
+        <tr><td>Custom folder path</td><td class="def">empty</td><td>The full path used when Start folder is Custom folder. If it is missing, the project's folder is used and the toolbar says so.</td></tr>
+        <tr><td>Font size</td><td class="def">13 px</td><td>8 to 32 px.</td></tr>
+      </tbody>
+    </table>
+    <ul class="nots">
+      <li>Needs the Microsoft Edge WebView2 Runtime (part of Windows 11) and Windows 10 1809 or later.</li>
+      <li>Quitting Cubase ends the programs in the terminals and everything they started. Start long-lived apps from outside the terminal.</li>
+      <li>The open tabs are lost when the mod is reloaded or turned off; the next start restores the stored set. A tab's output is never stored.</li>
+      <li>A start command of <span class="path">pwsh</span> or <span class="path">cmd</span> typed in counts as a program: closing the tab always asks, even when idle.</li>
+      <li>Only Cubase 16.0.5 is supported. The pop-out window's tab strip needs Cubays 0.5.0, tabs that follow the project need 0.9.0.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. get it -->
+<section id="get" class="get">
+  <div class="wrap">
+    <h2>Get Terminal</h2>
+    <p class="sub" style="margin-inline:auto">Open source (GPLv3). Download the zip from the latest release, then follow the steps above.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/Cubays/cubays-terminal/releases/latest">Download the zip</a>
+      <a class="btn ghost" href="https://github.com/Cubays/cubays-terminal#readme">Read the README</a>
+    </div>
+    <p class="req">Needs Cubase 16.0.5 (licensed) and Cubays 0.3.0 or later. Found a problem? <a href="https://github.com/Cubays/cubays-terminal/issues">Open an issue</a>.</p>
+  </div>
+</section>
+
+<section style="padding:0 0 40px;border-top:0">
+  <div class="wrap">
+    <details>
+      <summary>About the pictures</summary>
+      <p>All recordings are screen captures of Cubase 16.0.5 with Terminal 1.0.0 running, in the English interface, in an empty demo project. The commands are plain PowerShell ones. The text size was set to 18 px so the output reads at this size; the default is 13 px. The typing was sent to the terminal by a script, because the capture cannot press real keys in it. The pointer, the click rings and the key labels were drawn onto the recordings afterwards, from the steps of each take; they match what happened on screen but Cubase itself does not show them. The short wait while a new tab's shell starts is cut out of the clips. The pop-out clip joins two captures taken at the same moment: the project window and the floating window. Each clip ends in the state it started in.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Terminal is not affiliated with Steinberg. A licensed copy of Cubase is required; Cubays never touches Cubase's licensing. Cubase and Steinberg are trademarks of Steinberg Media Technologies GmbH. Terminal is free software under the GPLv3 with the Cubays mod exception. It bundles xterm.js (MIT) and the Microsoft WebView2 loader (BSD).</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- clips: cue points (seconds, caption) ---------- */
+  var CLIPS={
+    hero:{src:"media/hero.mp4",poster:"media/hero-poster.webp",cues:[
+      [0,"PowerShell is open, in the project's folder"],
+      [1.0,"Type a command"],
+      [2.6,"Enter: it runs, right inside Cubase"],
+      [4.4,"Another one"],
+      [7.8,"cls clears the screen"]]},
+    tabs:{src:"media/tabs.mp4",poster:"media/tabs-poster.webp",cues:[
+      [0,"One terminal is open"],
+      [1.2,"Click +: a second terminal opens"],
+      [2.7,"Type in it: a separate shell"],
+      [5.8,"Click the first tab: its output is still there"],
+      [7.4,"Back to the second tab"],
+      [8.9,"Click ×: the tab closes"]]},
+    close:{src:"media/close.mp4",poster:"media/close-poster.webp",cues:[
+      [0,"One terminal is open"],
+      [1.3,"Open a second tab"],
+      [3.3,"Start a program that keeps running"],
+      [5.3,"Enter: it prints a line every second"],
+      [9.3,"Click ×: it turns orange, the tab stays"],
+      [11.0,"Click again: the program ends, the tab closes"]]},
+    pop:{src:"media/pop.mp4",poster:"media/pop-poster.webp",cues:[
+      [0,"The terminal is in the Lower Zone"],
+      [0.9,"Click ↗: it moves into a window of its own"],
+      [2.4,"Same session, same output"],
+      [4.7,"Click ↙: it docks back"]]}
+  };
+
+  var ICON_PLAY='<svg class="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg>';
+  var ICON_PAUSE='<svg class="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.5h4v15H6zM14 4.5h4v15h-4z"/></svg>';
+  function fmt(t){t=Math.max(0,t||0);var m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+(s<10?"0":"")+s;}
+  function updatePP(d){
+    if(!d)return;var b=d.querySelector(".pp");if(!b)return;
+    b.setAttribute("aria-label",d.classList.contains("paused")?"Play":"Pause");
+  }
+
+  /* ---------- demo player ---------- */
+  function Demo(el){
+    var self=this;
+    this.el=el;this.v=el.querySelector("video");this.clip=el.getAttribute("data-clip");
+    this.inView=true;this.userPaused=reduce;
+    this.big=el.querySelector(".bigplay");
+    var bar=document.createElement("div");bar.className="bar";
+    bar.innerHTML='<button class="pp" type="button">'+ICON_PLAY+ICON_PAUSE+'</button><input class="scrub" type="range" min="0" max="1000" value="0" step="1"><span class="time">0:00 / 0:00</span>';
+    el.appendChild(bar);
+    this.pp=bar.querySelector(".pp");this.scrub=bar.querySelector(".scrub");this.time=bar.querySelector(".time");
+    this.list=document.createElement("ol");this.list.className="cues";el.appendChild(this.list);
+    this.pp.addEventListener("click",function(){self.toggle();});
+    this.big.addEventListener("click",function(){self.userPaused=false;self.play();});
+    this.v.addEventListener("click",function(){self.toggle();});
+    this.scrub.addEventListener("input",function(){
+      var d=self.v.duration||0;self.v.currentTime=d*self.scrub.value/1000;self.userPaused=true;self.v.pause();self.sync();
+    });
+    this.v.addEventListener("play",function(){el.classList.remove("paused");updatePP(el);});
+    this.v.addEventListener("pause",function(){el.classList.add("paused");updatePP(el);});
+    this.v.addEventListener("timeupdate",function(){self.sync();});
+    this.v.addEventListener("loadedmetadata",function(){self.sync();});
+    el.addEventListener("keydown",function(e){
+      if(e.key===" "&&e.target===self.v){e.preventDefault();self.toggle();}
+    });
+    el.tabIndex=-1;
+    el._demo=this;
+    this.load(this.clip,true);
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(function(es){
+        es.forEach(function(en){self.inView=en.isIntersecting;self.auto();});
+      },{threshold:.35}).observe(el);
+    }
+  }
+  Demo.prototype.load=function(name,initial){
+    var c=CLIPS[name];if(!c)return;
+    this.clip=name;this.el.setAttribute("data-clip",name);
+    var src=this.v.querySelector("source");
+    if(!initial||src.getAttribute("src")!==c.src){src.setAttribute("src",c.src);this.v.setAttribute("poster",c.poster);this.v.load();}
+    this.renderCues();this.sync();
+  };
+  Demo.prototype.renderCues=function(){
+    var self=this,c=CLIPS[this.clip];this.list.innerHTML="";
+    c.cues.forEach(function(q,i){
+      var li=document.createElement("li"),b=document.createElement("button");
+      b.type="button";b.innerHTML="<b>"+(i+1)+"</b><span></span>";
+      b.lastChild.textContent=q[1];
+      b.addEventListener("click",function(){self.v.currentTime=q[0];self.userPaused=true;self.v.pause();self.sync();});
+      li.appendChild(b);self.list.appendChild(li);
+    });
+  };
+  Demo.prototype.sync=function(){
+    var d=this.v.duration||0,t=this.v.currentTime||0;
+    if(d)this.scrub.value=Math.round(1000*t/d);
+    this.time.textContent=fmt(t)+" / "+fmt(d);
+    var c=CLIPS[this.clip],idx=0;
+    for(var i=0;i<c.cues.length;i++){if(t>=c.cues[i][0]-0.05)idx=i;}
+    [].forEach.call(this.list.querySelectorAll("button"),function(b,i){b.classList.toggle("on",i===idx);});
+  };
+  Demo.prototype.play=function(){var p=this.v.play();if(p&&p.catch)p.catch(function(){});};
+  Demo.prototype.toggle=function(){if(this.v.paused){this.userPaused=false;this.play();}else{this.userPaused=true;this.v.pause();}};
+  Demo.prototype.auto=function(){
+    if(!this.inView){this.v.pause();return;}
+    if(!this.userPaused&&this.v.paused&&!document.hidden)this.play();
+  };
+  var demos=[];
+  [].forEach.call(document.querySelectorAll(".demo"),function(el){demos.push(new Demo(el));});
+  document.addEventListener("visibilitychange",function(){
+    demos.forEach(function(d){if(document.hidden)d.v.pause();else d.auto();});
+  });
+
+  /* ---------- gesture tabs: one shared frame ---------- */
+  var gdemo=document.getElementById("gesture-demo");
+  document.getElementById("gesture-cues").appendChild(gdemo._demo.list);
+  var tabs=[].slice.call(document.querySelectorAll(".tabs [role=tab]"));
+  function selectTab(t,focus){
+    var name=t.getAttribute("data-clip");
+    tabs.forEach(function(x){x.setAttribute("aria-selected",x===t?"true":"false");x.tabIndex=x===t?0:-1;});
+    [].forEach.call(document.querySelectorAll(".gesture-text"),function(g){g.hidden=g.getAttribute("data-for")!==name;});
+    var d=gdemo._demo;d.userPaused=reduce;d.load(name);
+    d.v.setAttribute("aria-label","Recording: "+t.textContent.replace(/^\d+ · /,""));
+    if(!reduce)d.play();
+    if(focus)t.focus();
+  }
+  tabs.forEach(function(t,i){
+    t.tabIndex=i===0?0:-1;
+    t.addEventListener("click",function(){selectTab(t);});
+    t.addEventListener("keydown",function(e){
+      var k=e.key,n=tabs.length,j=-1;
+      if(k==="ArrowRight")j=(i+1)%n;else if(k==="ArrowLeft")j=(i+n-1)%n;
+      if(j>=0){e.preventDefault();selectTab(tabs[j],true);}
+    });
+  });
+
+  /* ---------- start ---------- */
+  if(!reduce){
+    // autoplay starts once the first frame is ready; the observer pauses clips that are off screen
+    demos.forEach(function(d){d.auto();});
+  }
+})();
+</script>
+</body>
+</html>
