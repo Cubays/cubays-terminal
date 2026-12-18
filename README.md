@@ -139,7 +139,7 @@ cmake -S . -B build -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
 ```
 
-The staged mod folder (`mod.json`, `terminal.dll`, `CHANGELOG.md`, `CHANGELOG.zh-CN.md`, `ui\`, `licenses\`) and `terminal-1.0.0.zip` come out in `dist\`. To install, copy
+The staged mod folder (`mod.json`, `terminal.dll`, `CHANGELOG.md`, `CHANGELOG.zh-CN.md`, `ui\`, `licenses\`) and `terminal-1.0.1.zip` come out in `dist\`. To install, copy
 `dist\terminal` to `%APPDATA%\Cubays\mods\terminal`, or use Cubays' "Install .zip". The mod is built against the Cubays mod
 SDK in `sdk/` (MIT); `sdk/CUBAYS_VERSION` names the Cubays version that copy came from. The guide for mod authors is `sdk/docs/MODS.md` (task index: `sdk/docs/API-INDEX.md`).
 

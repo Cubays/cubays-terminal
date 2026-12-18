@@ -2,6 +2,11 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 # Changelog
 
+## 1.0.1 - 2026-12-18
+
+### Fixed
+- Load on newer Cubase builds once Cubays supports them
+
 ## 1.0.0 - 2026-12-18
 
 _First stable release._

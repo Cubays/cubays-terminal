@@ -1,7 +1,7 @@
 {
   "id": "terminal",
   "name": "Terminal",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "repo": "Cubays/cubays-terminal",
   "minCubays": "1.0.0",
   "author": "Cubays",
@@ -9,7 +9,7 @@
     "en": "Real terminals as tabs, in the Lower Zone and the Right Zone at the same time. Each starts your shell in the project folder (or any program you set); pop a zone's terminals out into their own window and back without restarting them.",
     "zh": "真正的终端，以标签页形式放在下部区域和右侧区域，两处可以同时显示。每个默认在工程文件夹里启动系统 shell（也可设为任意程序）；可以把某个区域的终端弹出到单独窗口再放回，会话不会重启。"
   },
-  "cubase": ["16.0.5"],
+  "cubase": [],
   "dll": "terminal.dll",
   "skin": [],
   "settings": [
