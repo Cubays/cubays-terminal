@@ -14,7 +14,7 @@
 
 ## 安装
 
-需要 Cubase 16.0.5、Cubays 1.0.0 或更高版本、Microsoft Edge WebView2 Runtime（Windows 11 自带）以及 Windows 10 1809 或更高版本（ConPTY）。在“设置 > Mods”里安装并启用本 mod。
+需要 Cubase 16.0.10、Cubays 1.2.0 或更高版本、Microsoft Edge WebView2 Runtime（Windows 11 自带）以及 Windows 10 1809 或更高版本（ConPTY）。在“设置 > Mods”里安装并启用本 mod。
 
 Terminal 与 Steinberg 没有隶属关系。需要一份正版授权的 Cubase；Terminal 和 Cubays 都不接触 Cubase 的授权。
 

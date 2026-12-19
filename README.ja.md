@@ -14,7 +14,7 @@ Project ウィンドウの Lower Zone と Right Zone の Cubays タブに、**Te
 
 ## インストール
 
-Cubase 16.0.5、Cubays 1.0.0 以降、Microsoft Edge WebView2 Runtime（Windows 11 に含まれています）、Windows 10 1809 以降（ConPTY）が必要です。Settings > Mods から Mod をインストールして、有効にします。
+Cubase 16.0.10、Cubays 1.2.0 以降、Microsoft Edge WebView2 Runtime（Windows 11 に含まれています）、Windows 10 1809 以降（ConPTY）が必要です。Settings > Mods から Mod をインストールして、有効にします。
 
 Terminal は Steinberg とは無関係です。正規ライセンスの Cubase が必要です。Terminal も Cubays も、Cubase のライセンス管理には一切手を加えません。
 

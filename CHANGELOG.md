@@ -1,6 +1,11 @@
-English | [简体中文](CHANGELOG.zh-CN.md)
+English | [简体中文](CHANGELOG.zh-CN.md) | [繁體中文](CHANGELOG.zh-TW.md) | [日本語](CHANGELOG.ja.md)
 
 # Changelog
+
+## 1.2.0 - 2026-12-19
+
+### Changed
+- Require Cubays 1.2.0 or later
 
 ## 1.0.1 - 2026-12-18
 
