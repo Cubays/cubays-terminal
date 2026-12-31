@@ -2,6 +2,12 @@ English | [简体中文](CHANGELOG.zh-CN.md) | [繁體中文](CHANGELOG.zh-TW.md
 
 # Changelog
 
+## 1.2.1 - 2026-12-23
+
+### Changed
+- Shorten the descriptions of the mod and its settings; the details are in the README
+- With Cubays 1.3.0, the pop-out window has its own taskbar button and stays when the project window is minimised
+
 ## 1.2.0 - 2026-12-19
 
 ### Changed

@@ -121,6 +121,12 @@ Settings > Mods, stored in `%APPDATA%\Cubays\settings\terminal.json`.
   says so and stays closed until the mod is reloaded; the program keeps running, hidden.
 - If Cubays itself turns the mod off after a fault, the mod gets no chance to clean up: the session keeps running,
   hidden, until Cubase exits, and then it ends with Cubase.
+- Everything a tab's program starts closes with the tab, windows included (an editor started with `code`, a GUI
+  tool). Start long-lived apps from outside the terminal.
+- With several projects open, a change to the tabs of a project that is not the active one is stored only when that
+  project becomes active. Close it first and the change is lost.
+
+If one of these gets in your way, [open an issue](https://github.com/Cubays/cubays-terminal/issues). Fixes are welcome as a pull request; the [contribution guide](https://github.com/Cubays/cubays/blob/main/CONTRIBUTING.md) says what to send.
 
 ## Changelog
 
@@ -139,7 +145,7 @@ cmake -S . -B build -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build
 ```
 
-The staged mod folder (`mod.json`, `terminal.dll`, `CHANGELOG.md`, `CHANGELOG.zh-CN.md`, `ui\`, `licenses\`) and `terminal-1.2.0.zip` come out in `dist\`. To install, copy
+The staged mod folder (`mod.json`, `terminal.dll`, `CHANGELOG.md`, `CHANGELOG.zh-CN.md`, `ui\`, `licenses\`) and `terminal-1.2.1.zip` come out in `dist\`. To install, copy
 `dist\terminal` to `%APPDATA%\Cubays\mods\terminal`, or use Cubays' "Install .zip". The mod is built against the Cubays mod
 SDK in `sdk/` (MIT); `sdk/CUBAYS_VERSION` names the Cubays version that copy came from. The guide for mod authors is `sdk/docs/MODS.md` (task index: `sdk/docs/API-INDEX.md`).
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
 
-> 譯自英文版 d355699，以英文版為準。
+> 譯自英文版 2bf854c，以英文版為準。
 
 附簡短示範的介紹頁（英文）：<https://cubays.github.io/cubays-terminal/>
 
@@ -70,6 +70,10 @@ Terminal 與 Steinberg 沒有隸屬關係。需要一份正版授權的 Cubase�
 - 如果 mod 自己的程式碼在處理終端機頁面時發生錯誤（包括它對 Windows 或 MSVC 執行階段的錯誤呼叫），它會立即結束所有工作階段的處理程序，並讓分頁保持空白，直到 mod 重新載入（「設置 > Mods」或重新啟動）；該路徑上其他程式碼（Cubays、WebView2）的錯誤則交由 Cubase 處理，就像 mod 沒有這層保護一樣。
 - 如果終端機檢視本身持續失敗（WebView2 的頁面或瀏覽器處理程序連續結束三次），分頁會顯示提示並保持關閉，直到 mod 重新載入；程式會繼續隱藏執行。
 - 如果 Cubays 在發生錯誤後自行關閉此 mod，mod 沒有機會清理：工作階段會繼續隱藏執行，直到 Cubase 結束，然後隨 Cubase 一起結束。
+- 分頁中的程式啟動的一切都會隨分頁一起關閉，視窗也包括在內（以 `code` 啟動的編輯器、圖形介面工具）。需要長時間執行的應用程式，請從終端機以外的地方啟動。
+- 開啟多個專案時，非作用中專案的分頁變更要等該專案成為作用中專案時才會儲存；在那之前關閉它，變更就會遺失。
+
+如果其中哪一項影響了你的使用，請[提交 issue](https://github.com/Cubays/cubays-terminal/issues)。也歡迎以 pull request 的形式修復；需要提交什麼，見[貢獻指南](https://github.com/Cubays/cubays/blob/main/CONTRIBUTING.zh-TW.md)。
 
 ## 更新記錄
 

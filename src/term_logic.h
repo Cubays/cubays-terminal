@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include <cubays/cubays.h>
+
 namespace term {
 
 inline constexpr int kDefaultFontSize = 13;
@@ -249,5 +251,15 @@ bool shrinkTabs(std::vector<float>& w, float room, float minW);
 // Scroll offset after one step of the overflow arrows: dir < 0 shows the tab before the first one cut off at the left
 // (at its left edge), dir > 0 shows the first one cut off at the right in full.
 float stepScroll(const std::vector<float>& x, const std::vector<float>& w, float scroll, float viewW, float total, int dir);
+
+// ---- the pop-out window (terminal.cpp) ----------------------------------------------------------------------------
+// The class of the pop-out window's canvas: the zone's, except that it takes every key it is given (a window with a
+// taskbar button of its own hands what its canvas leaves over to Cubase as key commands: Space, Enter, Ctrl+Z ...) and
+// tells `focus` when the focus lands on it (Alt+key never reaches a canvas, so the caller moves the focus on).
+CuCanvasClass windowCanvasClass(const CuCanvasClass& zone, void (*focus)(void* user, CuCanvas c, int focused));
+// A project window closed: whether the popped-out terminal docks. `shownClosed`: that project's tabs are the ones the
+// window shows. `ownButton`: the window has its own taskbar button, so no project takes it along (the owned window of an
+// older core goes with its owner).
+bool dockAfterProjectClose(bool poppedOut, bool shownClosed, bool ownButton);
 
 } // namespace term

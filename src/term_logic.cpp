@@ -793,4 +793,17 @@ float scrollToShow(float scroll, float x, float w, float viewW, float total)
     return clampScroll(scroll, total, viewW);
 }
 
+CuCanvasClass windowCanvasClass(const CuCanvasClass& zone, void (*focus)(void* user, CuCanvas c, int focused))
+{
+    CuCanvasClass w = zone;
+    w.key = [](void*, CuCanvas, const CuKeyEvent*) { return 1; };
+    w.focus = focus;
+    return w;
+}
+
+bool dockAfterProjectClose(bool poppedOut, bool shownClosed, bool ownButton)
+{
+    return poppedOut && shownClosed && ownButton;
+}
+
 } // namespace term

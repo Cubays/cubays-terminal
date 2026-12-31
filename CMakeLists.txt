@@ -61,6 +61,7 @@ add_executable(terminal-selftest src/term_logic.cpp src/selftest.cpp)
 set_target_properties(terminal-selftest PROPERTIES
   CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON
   MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
+target_include_directories(terminal-selftest PRIVATE "${CUBAYS_ROOT}/sdk/include")
 target_compile_definitions(terminal-selftest PRIVATE UNICODE _UNICODE _ITERATOR_DEBUG_LEVEL=0)
 target_compile_options(terminal-selftest PRIVATE /utf-8 /W3 /permissive-)
 add_custom_command(TARGET terminal-selftest POST_BUILD COMMAND terminal-selftest COMMENT "Running terminal-selftest")

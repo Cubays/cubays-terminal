@@ -6,8 +6,8 @@
 // (ui/index.html: one page per zone, one xterm per tab). The tab strip, its "+" and the close crosses are drawn on the
 // zone's canvas. The WebView2 lives in a core CuChildView, so it survives sub-tab, zone tab and zone switches (the
 // core parks it while no canvas shows it), and the pop-out button moves the same view into a CuFloatWindow and back
-// (the window has a canvas of its own with the same strip): no program restarts. Typed keys go to the WebView2's own
-// process, so Cubase's key commands never see them while a terminal has focus.
+// (the window has a canvas of its own with the same strip, and with Cubays 1.3.0 a taskbar button): no program restarts.
+// Typed keys go to the WebView2's own process, so Cubase's key commands never see them while a terminal has focus.
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -186,6 +186,7 @@ struct Zone {
     explicit Zone(int i) : index(i) {}
     int index = 0;
     CuCanvasClass cls{};
+    CuCanvasClass winCls{};            // the pop-out window's canvas (term::windowCanvasClass)
     CuChildViewDesc viewDesc{};
     std::set<CuCanvas> canvases;       // every canvas of this zone: the zone's own and the pop-out window's
     CuCanvas canvas = nullptr;         // zone canvas the view docks into (the last one shown)
@@ -1520,6 +1521,7 @@ void onViewVisible(void* user, CuChildView, int visible)
     applyHost(z);
     if (!pageShown(z) || !z.jsReady) return;
     sendJson(z, "{\"type\":\"shown\",\"w\":" + std::to_string(z.wPx) + ",\"h\":" + std::to_string(z.hPx) + "}");
+    if (z.poppedOut && focusIsOurs(z)) focusTerminal(z);   // the window is back from the taskbar: its terminal had the focus
 }
 
 void onFocusRequested(void* user, CuChildView) { focusTerminal(*static_cast<Zone*>(user)); }
@@ -1555,6 +1557,7 @@ void dock(Zone& z, const char* why)
     if (!z.poppedOut) return;
     z.poppedOut = false;
     LOGI("terminal docked (%s zone, %s)", kZoneNames[z.index], why);
+    if (!z.canvas) z.canvas = z.cur->canvas;        // the last shown one closed: the project whose tabs are shown
     if (z.view) H->childViewAttachCanvas(z.view, z.canvas);   // NULL canvas parks it until a canvas shows
     if (z.canvas) {
         if (TabSet* ts = setOf(z, z.canvas)) switchTo(z, *ts);   // it docks into the canvas it was last used in
@@ -1574,6 +1577,29 @@ void onFloatActivated(void* user, CuFloatWindow, int active)
 {
     Zone& z = *static_cast<Zone*>(user);
     if (active && z.poppedOut) focusTerminal(z);
+}
+
+// Focus landed on the window's canvas (a right click on the strip, the window back from the taskbar): it goes on into
+// the terminal, so that nothing typed there, Alt+key included, reaches Cubase.
+void onWindowCanvasFocus(void* user, CuCanvas, int focused)
+{
+    if (!focused) return;
+    Zone& z = *static_cast<Zone*>(user);
+    H->postToUi(H, [](void* p) {                  // outside the focus message
+        auto* g = static_cast<Posted*>(p);
+        if (Z[g->zone] && !S.shuttingDown) {
+            Zone& z = *Z[g->zone];
+            if (z.poppedOut && focusIsOurs(z)) focusTerminal(z);
+        }
+        delete g;
+    }, new Posted{ z.index, 0, 0 });
+}
+
+// Whether the core made the window with its own taskbar button (an older core ignores the flag: the owned window).
+bool hasTaskbarButton(const Zone& z)
+{
+    HWND h = z.win ? (HWND)H->floatWindowHwnd(z.win) : nullptr;
+    return h && (GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_APPWINDOW);
 }
 
 void onFloatDestroyed(void* user, CuFloatWindow)
@@ -1599,7 +1625,8 @@ void popOut(Zone& z)
         d.onActivated = onFloatActivated;
         d.onDestroyed = onFloatDestroyed;
         d.user = &z;
-        d.canvas = &z.cls;                        // the window's own canvas: the tab strip and the dock button
+        d.flags = CU_FLOATWIN_TASKBAR;            // findable when minimised, and there for all projects
+        d.canvas = &z.winCls;                     // the window's own canvas: the tab strip and the dock button
         d.rectKey = kZoneNames[z.index];
         z.win = H->floatWindowCreate(H, z.canvas, &d);
         if (!z.win) { LOGE("floating window could not be created (%s zone)", kZoneNames[z.index]); return; }
@@ -1850,6 +1877,8 @@ void canvasDestroyed(void* user, CuCanvas c)
         setBodyBounds(z);
         invalidateZone(z);
     }
+    // The window with a taskbar button outlives the project: it docks, as the owned window does with its owner.
+    if (!S.shuttingDown && term::dockAfterProjectClose(z.poppedOut, wasCur, hasTaskbarButton(z))) dock(z, "project closed");
 }
 
 void drawTab(CuCanvas c, Zone& z, const TabSet& ts, const StripBox& t, float x, bool first, bool last, bool sel, const CanvasState& cs)
@@ -1946,8 +1975,8 @@ void canvasPaint(void* user, CuCanvas c)
     CuRect body{ 0, kBodyTop, b.w, std::max(0.f, b.h - kBodyTop) };
     H->drawFillRect(c, body, termBg(), 0);
     const char* msg = nullptr;
-    if (z.viewDead) msg = T("The terminal view stopped working. Reload the mod on Settings > Mods to show it again.",
-                            "终端视图已停止工作。在“设置 > Mods”中重新加载此 mod 即可再次显示。");
+    if (z.viewDead) msg = T("The terminal view stopped. Reload the mod in Settings > Mods.",
+                            "终端视图已停止，请在“设置 > Mods”中重新加载。");
     else if (ts.list.empty()) msg = T("No terminal is open. Click + to start one.", "没有打开的终端。点 + 新建一个。");
     else if (z.poppedOut && !cs->window) msg = T("The terminal is open in its own window.", "终端已在单独的窗口中打开。");
     else if (!z.poppedOut && !cs->window && c != z.canvas) msg = T("The terminal is shown in another project window.", "终端显示在另一个工程窗口中。");
@@ -2186,6 +2215,7 @@ extern "C" CU_EXPORT int CubaysModMain(const CuHost* host)
         z.cls.created = canvasCreated;
         z.cls.timer = canvasTimer;
         z.cls.destroyed = canvasDestroyed;
+        z.winCls = term::windowCanvasClass(z.cls, onWindowCanvasFocus);
         z.viewDesc.structSize = sizeof z.viewDesc;
         z.viewDesc.onHostChanged = onHostChanged;
         z.viewDesc.onVisibilityChanged = onViewVisible;

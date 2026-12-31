@@ -511,6 +511,25 @@ void testStoredSet()
     CHECK(a.titleOf(a1) == L"PowerShell" && b.titleOf(b1) == L"PowerShell 1" && b.titleOf(b2) == L"PowerShell 2");
 }
 
+void testPopOutWindow()
+{
+    int user = 0;
+    CuCanvasClass zone{};
+    zone.user = &user;
+    zone.paint = [](void*, CuCanvas) {};
+    CuCanvasClass w = windowCanvasClass(zone, [](void*, CuCanvas, int) {});
+    CHECK(w.user == zone.user && w.paint == zone.paint && w.focus && w.key);
+    CHECK(!zone.key && !zone.focus);             // the zone's canvases stay as they were
+    // Space, Enter, Ctrl+Z, a release and a typed character all stay in the window
+    const CuKeyEvent keys[] = { { 1, 0x20, 0, 0 }, { 1, 0x0D, 0, 0 }, { 1, 'Z', 0, CU_MOD_CTRL }, { 0, 0x20, 0, 0 }, { 1, 0, 'a', 0 } };
+    for (const CuKeyEvent& k : keys) CHECK(w.key && w.key(w.user, nullptr, &k) == 1);
+
+    CHECK(dockAfterProjectClose(true, true, true));
+    CHECK(!dockAfterProjectClose(true, false, true));   // another project closed: the window keeps its tabs
+    CHECK(!dockAfterProjectClose(false, true, true));   // docked already
+    CHECK(!dockAfterProjectClose(true, true, false));   // the owned window went with its owner
+}
+
 int main()
 {
     testPath();
@@ -530,6 +549,7 @@ int main()
     testTabs();
     testStoredSet();
     testStripGeometry();
+    testPopOutWindow();
 
     std::printf("terminal-selftest: %d passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

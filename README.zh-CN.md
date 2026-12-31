@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文 | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-> 译自英文版 d355699，以英文版为准。
+> 译自英文版 2bf854c，以英文版为准。
 
 带演示的介绍页（英文）：<https://cubays.github.io/cubays-terminal/>
 
@@ -70,6 +70,10 @@ Terminal 与 Steinberg 没有隶属关系。需要一份正版授权的 Cubase�
 - 如果 mod 自己的代码在处理终端页面时出错（包括它对 Windows 或 MSVC 运行库的错误调用），会立即结束所有会话的进程，并让标签页保持空白，直到 mod 重载（“设置 > Mods”或重启）；该路径上其他代码（Cubays、WebView2）的错误留给 Cubase 处理，就像 mod 没有这层保护一样。
 - 如果终端视图本身持续失败（WebView2 的页面或浏览器进程连续三次结束），标签页会提示并保持关闭，直到 mod 重载；程序继续在后台隐藏运行。
 - 如果 Cubays 在出错后自己关闭了该 mod，mod 没有机会清理：会话继续隐藏运行，直到 Cubase 退出，随后随 Cubase 一起结束。
+- 标签里的程序启动的一切都会随标签一起关闭，包括窗口（用 `code` 启动的编辑器、图形界面工具）。需要长期运行的应用请在终端之外启动。
+- 打开多个工程时，非活动工程的标签页改动要等它成为活动工程时才会保存；在此之前关闭它，改动就会丢失。
+
+如果其中哪一项影响了你的使用，请[提交 issue](https://github.com/Cubays/cubays-terminal/issues)。也欢迎以 pull request 的形式修复；需要提交什么，见[贡献指南](https://github.com/Cubays/cubays/blob/main/CONTRIBUTING.zh-CN.md)。
 
 ## 更新日志
 
